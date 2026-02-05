@@ -1,63 +1,10 @@
 <script setup lang="ts">
-import { ref, computed, onUnmounted } from "vue";
+import ModeIndicator from "./components/ModeIndicator.vue";
+import TimerDisplay from "./components/TimerDisplay.vue";
+import TimerControls from "./components/TimerControls.vue";
+import { usePomodoro } from "./composables/usePomodoro";
 
-const WORK_TIME = 25 * 60;
-const BREAK_TIME = 5 * 60;
-
-const timeLeft = ref(WORK_TIME);
-const isRunning = ref(false);
-const isWorkMode = ref(true);
-let timerInterval: number | null = null;
-
-const displayTime = computed(() => {
-  const minutes = Math.floor(timeLeft.value / 60);
-  const seconds = timeLeft.value % 60;
-  return `${minutes.toString().padStart(2, "0")}:${seconds.toString().padStart(2, "0")}`;
-});
-
-function toggleTimer() {
-  if (isRunning.value) {
-    pauseTimer();
-  } else {
-    startTimer();
-  }
-}
-
-function startTimer() {
-  isRunning.value = true;
-  timerInterval = window.setInterval(() => {
-    if (timeLeft.value > 0) {
-      timeLeft.value--;
-    } else {
-      switchMode();
-    }
-  }, 1000);
-}
-
-function pauseTimer() {
-  isRunning.value = false;
-  if (timerInterval) {
-    clearInterval(timerInterval);
-    timerInterval = null;
-  }
-}
-
-function resetTimer() {
-  pauseTimer();
-  timeLeft.value = isWorkMode.value ? WORK_TIME : BREAK_TIME;
-}
-
-function switchMode() {
-  pauseTimer();
-  isWorkMode.value = !isWorkMode.value;
-  timeLeft.value = isWorkMode.value ? WORK_TIME : BREAK_TIME;
-  // Auto start after mode switch? Let's keep it manual for simplicity or auto-start for better UX.
-  // startTimer(); 
-}
-
-onUnmounted(() => {
-  pauseTimer();
-});
+const { isWorkMode, isRunning, displayTime, toggle, reset, switchMode } = usePomodoro();
 </script>
 
 <template>
@@ -65,20 +12,15 @@ onUnmounted(() => {
     <h1>Pomodoro</h1>
 
     <div class="timer-card">
-      <div class="mode-indicator">
-        <span :class="{ active: isWorkMode }">Work</span>
-        <span :class="{ active: !isWorkMode }">Break</span>
-      </div>
-
-      <div class="timer-display">{{ displayTime }}</div>
-
-      <div class="controls">
-        <button @click="toggleTimer">
-          {{ isRunning ? "Pause" : "Start" }}
-        </button>
-        <button @click="resetTimer">Reset</button>
-        <button @click="switchMode">Switch to {{ isWorkMode ? 'Break' : 'Work' }}</button>
-      </div>
+      <ModeIndicator :is-work-mode="isWorkMode" />
+      <TimerDisplay :time="displayTime" />
+      <TimerControls
+        :is-running="isRunning"
+        :is-work-mode="isWorkMode"
+        @toggle="toggle"
+        @reset="reset"
+        @switch-mode="switchMode"
+      />
     </div>
   </main>
 </template>
@@ -91,38 +33,6 @@ onUnmounted(() => {
   box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
   margin: 2rem auto;
   max-width: 300px;
-}
-
-.mode-indicator {
-  margin-bottom: 1rem;
-  display: flex;
-  justify-content: center;
-  gap: 1rem;
-  font-weight: bold;
-  color: #888;
-}
-
-.mode-indicator span.active {
-  color: #ff4757;
-}
-
-.timer-display {
-  font-size: 4rem;
-  font-weight: bold;
-  margin: 1rem 0;
-  font-variant-numeric: tabular-nums;
-}
-
-.controls {
-  display: flex;
-  justify-content: center;
-  gap: 0.5rem;
-}
-
-button {
-  padding: 0.6rem 1.2rem;
-  font-size: 1rem;
-  cursor: pointer;
 }
 
 @media (prefers-color-scheme: dark) {
