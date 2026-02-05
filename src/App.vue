@@ -1,50 +1,136 @@
 <script setup lang="ts">
-import { ref } from "vue";
-import { invoke } from "@tauri-apps/api/core";
+import { ref, computed, onUnmounted } from "vue";
 
-const greetMsg = ref("");
-const name = ref("");
+const WORK_TIME = 25 * 60;
+const BREAK_TIME = 5 * 60;
 
-async function greet() {
-  // Learn more about Tauri commands at https://tauri.app/develop/calling-rust/
-  greetMsg.value = await invoke("greet", { name: name.value });
+const timeLeft = ref(WORK_TIME);
+const isRunning = ref(false);
+const isWorkMode = ref(true);
+let timerInterval: number | null = null;
+
+const displayTime = computed(() => {
+  const minutes = Math.floor(timeLeft.value / 60);
+  const seconds = timeLeft.value % 60;
+  return `${minutes.toString().padStart(2, "0")}:${seconds.toString().padStart(2, "0")}`;
+});
+
+function toggleTimer() {
+  if (isRunning.value) {
+    pauseTimer();
+  } else {
+    startTimer();
+  }
 }
+
+function startTimer() {
+  isRunning.value = true;
+  timerInterval = window.setInterval(() => {
+    if (timeLeft.value > 0) {
+      timeLeft.value--;
+    } else {
+      switchMode();
+    }
+  }, 1000);
+}
+
+function pauseTimer() {
+  isRunning.value = false;
+  if (timerInterval) {
+    clearInterval(timerInterval);
+    timerInterval = null;
+  }
+}
+
+function resetTimer() {
+  pauseTimer();
+  timeLeft.value = isWorkMode.value ? WORK_TIME : BREAK_TIME;
+}
+
+function switchMode() {
+  pauseTimer();
+  isWorkMode.value = !isWorkMode.value;
+  timeLeft.value = isWorkMode.value ? WORK_TIME : BREAK_TIME;
+  // Auto start after mode switch? Let's keep it manual for simplicity or auto-start for better UX.
+  // startTimer(); 
+}
+
+onUnmounted(() => {
+  pauseTimer();
+});
 </script>
 
 <template>
   <main class="container">
-    <h1>Welcome to Tauri + Vue</h1>
+    <h1>Pomodoro</h1>
 
-    <div class="row">
-      <a href="https://vitejs.dev" target="_blank">
-        <img src="/vite.svg" class="logo vite" alt="Vite logo" />
-      </a>
-      <a href="https://tauri.app" target="_blank">
-        <img src="/tauri.svg" class="logo tauri" alt="Tauri logo" />
-      </a>
-      <a href="https://vuejs.org/" target="_blank">
-        <img src="./assets/vue.svg" class="logo vue" alt="Vue logo" />
-      </a>
+    <div class="timer-card">
+      <div class="mode-indicator">
+        <span :class="{ active: isWorkMode }">Work</span>
+        <span :class="{ active: !isWorkMode }">Break</span>
+      </div>
+
+      <div class="timer-display">{{ displayTime }}</div>
+
+      <div class="controls">
+        <button @click="toggleTimer">
+          {{ isRunning ? "Pause" : "Start" }}
+        </button>
+        <button @click="resetTimer">Reset</button>
+        <button @click="switchMode">Switch to {{ isWorkMode ? 'Break' : 'Work' }}</button>
+      </div>
     </div>
-    <p>Click on the Tauri, Vite, and Vue logos to learn more.</p>
-
-    <form class="row" @submit.prevent="greet">
-      <input id="greet-input" v-model="name" placeholder="Enter a name..." />
-      <button type="submit">Greet</button>
-    </form>
-    <p>{{ greetMsg }}</p>
   </main>
 </template>
 
 <style scoped>
-.logo.vite:hover {
-  filter: drop-shadow(0 0 2em #747bff);
+.timer-card {
+  background: white;
+  padding: 2rem;
+  border-radius: 16px;
+  box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+  margin: 2rem auto;
+  max-width: 300px;
 }
 
-.logo.vue:hover {
-  filter: drop-shadow(0 0 2em #249b73);
+.mode-indicator {
+  margin-bottom: 1rem;
+  display: flex;
+  justify-content: center;
+  gap: 1rem;
+  font-weight: bold;
+  color: #888;
 }
 
+.mode-indicator span.active {
+  color: #ff4757;
+}
+
+.timer-display {
+  font-size: 4rem;
+  font-weight: bold;
+  margin: 1rem 0;
+  font-variant-numeric: tabular-nums;
+}
+
+.controls {
+  display: flex;
+  justify-content: center;
+  gap: 0.5rem;
+}
+
+button {
+  padding: 0.6rem 1.2rem;
+  font-size: 1rem;
+  cursor: pointer;
+}
+
+@media (prefers-color-scheme: dark) {
+  .timer-card {
+    background: #1a1a1a;
+    color: white;
+  }
+}
 </style>
 <style>
 :root {
