@@ -11,12 +11,13 @@ const props = defineProps<{ isWorkMode: boolean }>();
 
 <style scoped>
 .mode-indicator {
-  margin-bottom: 1rem;
+  margin-bottom: 0.5rem;
   display: flex;
   justify-content: center;
-  gap: 1rem;
+  gap: 0.75rem;
   font-weight: bold;
   color: #888;
+  font-size: 0.9rem;
 }
 .mode-indicator span.active {
   color: #ff4757;

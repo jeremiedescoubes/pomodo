@@ -1,26 +1,60 @@
 <script setup lang="ts">
-import ModeIndicator from "./components/ModeIndicator.vue";
+// import ModeIndicator from "./components/ModeIndicator.vue";
+import { ref, computed } from "vue";
 import TimerDisplay from "./components/TimerDisplay.vue";
 import TimerControls from "./components/TimerControls.vue";
+import YouTubePlayer from "./components/YouTubePlayer.vue";
 import { usePomodoro } from "./composables/usePomodoro";
 
 const { isWorkMode, isRunning, displayTime, toggle, reset, switchMode } = usePomodoro();
+
+const activeTab = ref<'timer' | 'settings'>('timer');
+const youtubeUrl = ref('');
+
+const shouldPlayMusic = computed(() => {
+  return isRunning.value && isWorkMode.value && !!youtubeUrl.value;
+});
 </script>
 
 <template>
   <main class="container">
-    <h1>Pomodoro</h1>
-
     <div class="timer-card">
-      <ModeIndicator :is-work-mode="isWorkMode" />
-      <TimerDisplay :time="displayTime" />
-      <TimerControls
-        :is-running="isRunning"
-        :is-work-mode="isWorkMode"
-        @toggle="toggle"
-        @reset="reset"
-        @switch-mode="switchMode"
-      />
+      <div class="tabs">
+        <button 
+          :class="{ active: activeTab === 'timer' }" 
+          @click="activeTab = 'timer'"
+        >
+          Timer
+        </button>
+        <button 
+          :class="{ active: activeTab === 'settings' }" 
+          @click="activeTab = 'settings'"
+        >
+          Music
+        </button>
+      </div>
+
+      <div v-show="activeTab === 'timer'">
+        <TimerDisplay :time="displayTime" />
+        <TimerControls
+          :is-running="isRunning"
+          :is-work-mode="isWorkMode"
+          @toggle="toggle"
+          @reset="reset"
+          @switch-mode="switchMode"
+        />
+      </div>
+
+      <div v-show="activeTab === 'settings'" class="settings-tab">
+        <input 
+          v-model="youtubeUrl" 
+          placeholder="YouTube URL for music"
+          class="url-input"
+        />
+        <p class="hint">Music plays during focus mode</p>
+      </div>
+
+      <YouTubePlayer :url="youtubeUrl" :should-play="shouldPlayMusic" />
     </div>
   </main>
 </template>
@@ -28,11 +62,48 @@ const { isWorkMode, isRunning, displayTime, toggle, reset, switchMode } = usePom
 <style scoped>
 .timer-card {
   background: white;
-  padding: 2rem;
-  border-radius: 16px;
+  padding: .5rem;
+  border-radius: 12px;
   box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
-  margin: 2rem auto;
-  max-width: 300px;
+  margin: .2rem auto;
+  max-width: 240px;
+}
+
+.tabs {
+  display: flex;
+  justify-content: center;
+  gap: 0.5rem;
+  margin-bottom: 0.5rem;
+}
+
+.tabs button {
+  padding: 0.2rem 0.5rem;
+  font-size: 0.8rem;
+  background: transparent;
+  box-shadow: none;
+  border: 1px solid transparent;
+  opacity: 0.6;
+}
+
+.tabs button.active {
+  opacity: 1;
+  border-bottom: 2px solid #396cd8;
+  border-radius: 0;
+}
+
+.settings-tab {
+  padding: 0.5rem 0;
+}
+
+.url-input {
+  width: 90%;
+  margin-bottom: 0.5rem;
+}
+
+.hint {
+  font-size: 0.7rem;
+  color: #666;
+  margin: 0;
 }
 
 @media (prefers-color-scheme: dark) {
@@ -40,13 +111,19 @@ const { isWorkMode, isRunning, displayTime, toggle, reset, switchMode } = usePom
     background: #1a1a1a;
     color: white;
   }
+  .hint {
+    color: #aaa;
+  }
+  .tabs button.active {
+    border-bottom-color: #24c8db;
+  }
 }
 </style>
 <style>
 :root {
   font-family: Inter, Avenir, Helvetica, Arial, sans-serif;
-  font-size: 16px;
-  line-height: 24px;
+  font-size: 14px;
+  line-height: 20px;
   font-weight: 400;
 
   color: #0f0f0f;
@@ -61,7 +138,6 @@ const { isWorkMode, isRunning, displayTime, toggle, reset, switchMode } = usePom
 
 .container {
   margin: 0;
-  padding-top: 10vh;
   display: flex;
   flex-direction: column;
   justify-content: center;
@@ -100,16 +176,16 @@ h1 {
 
 input,
 button {
-  border-radius: 8px;
+  border-radius: 6px;
   border: 1px solid transparent;
-  padding: 0.6em 1.2em;
-  font-size: 1em;
+  padding: 0.4em 0.8em;
+  font-size: 0.9em;
   font-weight: 500;
   font-family: inherit;
   color: #0f0f0f;
   background-color: #ffffff;
   transition: border-color 0.25s;
-  box-shadow: 0 2px 2px rgba(0, 0, 0, 0.2);
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.1);
 }
 
 button {

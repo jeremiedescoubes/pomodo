@@ -22,6 +22,6 @@ const emit = defineEmits<{
 .controls {
   display: flex;
   justify-content: center;
-  gap: 0.5rem;
+  gap: 0.4rem;
 }
 </style>

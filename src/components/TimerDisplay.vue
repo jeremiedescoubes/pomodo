@@ -8,9 +8,9 @@ const props = defineProps<{ time: string }>();
 
 <style scoped>
 .timer-display {
-  font-size: 4rem;
+  font-size: 2.5rem;
   font-weight: bold;
-  margin: 1rem 0;
+  margin: 0.5rem 0;
   font-variant-numeric: tabular-nums;
 }
 </style>
